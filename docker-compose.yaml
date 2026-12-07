@@ -1,7 +1,7 @@
 services:
 
   wordpress:
-    image: ${COMPOSE_PROJECT_NAME}/wordpress-fpm:6.9.1
+    image: ${COMPOSE_PROJECT_NAME}/wordpress-fpm:7.1.5
     build: ./wordpress-fpm
     container_name: ${WORDPRESS_SERVICE}
     restart: unless-stopped

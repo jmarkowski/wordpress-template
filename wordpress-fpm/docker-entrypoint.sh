@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-
-# Based on https://github.com/docker-library/wordpress/blob/master/latest/php8.4/fpm/docker-entrypoint.sh
-
 set -Eeuo pipefail
 
 if [[ "${1-}" == apache2* ]] || [ "${1-}" = 'php-fpm' ] || { self="$(basename "$0")" && [ "$self" = 'docker-ensure-installed.sh' ]; }; then
