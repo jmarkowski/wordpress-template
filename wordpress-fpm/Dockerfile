@@ -1,10 +1,10 @@
 #
-# Based on https://github.com/docker-library/wordpress/blob/master/latest/php8.4/fpm/Dockerfile
+# Based on https://github.com/docker-library/wordpress/blob/master/latest/php8.6/fpm/Dockerfile
 #
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM php:8.4-fpm
+FROM php:8.6-fpm
 
 # persistent dependencies
 RUN set -eux; \
@@ -30,10 +30,10 @@ RUN set -ex; \
 		libfreetype6-dev \
 		libicu-dev \
 		libjpeg-dev \
-		libmagickwand-dev \
 		libpng-dev \
 		libwebp-dev \
 		libzip-dev \
+		libonig-dev \
 	; \
 	\
 	docker-php-ext-configure gd \
@@ -49,11 +49,8 @@ RUN set -ex; \
 		intl \
 		mysqli \
 		zip \
+		mbstring \
 	; \
-# https://pecl.php.net/package/imagick
-	pecl install imagick-3.8.1; \
-	docker-php-ext-enable imagick; \
-	rm -r /tmp/pear; \
 	\
 # some misbehaving extensions end up outputting to stdout 🙈 (https://github.com/docker-library/wordpress/issues/669#issuecomment-993945967)
 	out="$(php -r 'exit(0);')"; \
@@ -109,8 +106,8 @@ RUN set -eux; \
 	} > "$PHP_INI_DIR/conf.d/error-logging.ini"
 
 RUN set -eux; \
-	version='6.9.1'; \
-	sha1='2914d37c00597e6216a88f90e22b1b4c7bbd09e8'; \
+	version='7.1.5'; \
+	sha1='f79cd80a8f8152edd88ef9be859ae765f2ec6c36'; \
 	\
 	curl -o wordpress.tar.gz -fL "https://wordpress.org/wordpress-$version.tar.gz"; \
 	echo "$sha1 *wordpress.tar.gz" | sha1sum -c -; \
@@ -146,28 +143,21 @@ RUN set -eux; \
 	chown -R www-data:www-data wp-content; \
 	chmod -R 1777 wp-content
 
-# Install WP-CLI
-# Add sudo in order to run wp-cli as the www-data user
-RUN apt-get update; \
-    apt-get install -y \
-        sudo \
-        less \
-    ;
-
-ARG WP_CLI_VERSION=2.12.0
-RUN curl -o /tmp/wp-cli.phar -L https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar;
-RUN chmod +x /tmp/wp-cli.phar && mv /tmp/wp-cli.phar /usr/local/bin/wp
-
-# Cleanup
-RUN apt-get clean; \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
 VOLUME /var/www/html
 
 COPY --chown=www-data:www-data wp-config-docker.php /usr/src/wordpress/
 COPY docker-entrypoint.sh /usr/local/bin/
 # https://github.com/docker-library/wordpress/issues/969
 RUN ln -svfT docker-entrypoint.sh /usr/local/bin/docker-ensure-installed.sh
+
+# Bundle WP-CLI with a pager and sudo for running it as www-data.
+ARG WP_CLI_VERSION=2.12.0
+RUN set -eux; \
+	apt-get update; \
+	apt-get install -y --no-install-recommends less sudo; \
+	rm -rf /var/lib/apt/lists/*; \
+	curl -fsSL -o /usr/local/bin/wp "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"; \
+	chmod 0755 /usr/local/bin/wp
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["php-fpm"]
